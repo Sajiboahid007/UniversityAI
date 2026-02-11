@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+model AIResponses {
+  id           Int          @id(map: "PK__AIRespon__3213E83F19C695EA") @default(autoincrement())
+  sessionId    Int
+  prompt       String       @db.NVarChar(Max)
+  response     String       @db.NVarChar(Max)
+  model        String       @db.NVarChar(100)
+  tokensUsed   Int?
+  createdAt    DateTime     @default(now(), map: "DF__AIRespons__creat__6B24EA82")
+  ChatSessions ChatSessions @relation(fields: [sessionId], references: [id], onUpdate: NoAction, map: "FK_AIResponses_ChatSessions")
+
+  @@index([sessionId], map: "IX_AIResponses_sessionId")
+}
+
+model ChatMessages {
+  id           Int          @id(map: "PK__ChatMess__3213E83F19A3BD08") @default(autoincrement())
+  sessionId    Int
+  sender       String       @db.NVarChar(50)
+  message      String       @db.NVarChar(Max)
+  createdAt    DateTime     @default(now(), map: "DF__ChatMessa__creat__6754599E")
+  ChatSessions ChatSessions @relation(fields: [sessionId], references: [id], onUpdate: NoAction, map: "FK_ChatMessages_ChatSessions")
+
+  @@index([sessionId], map: "IX_ChatMessages_sessionId")
+}
+
+model ChatSessions {
+  id           Int            @id(map: "PK__ChatSess__3213E83FBA9B7A2D") @default(autoincrement())
+  userId       Int
+  title        String?        @db.NVarChar(255)
+  startedAt    DateTime       @default(now(), map: "DF__ChatSessi__start__628FA481")
+  updatedAt    DateTime       @default(now(), map: "DF__ChatSessi__updat__6383C8BA")
+  AIResponses  AIResponses[]
+  ChatMessages ChatMessages[]
+  Users        Users          @relation(fields: [userId], references: [id], onUpdate: NoAction, map: "FK_ChatSessions_Users")
+
+  @@index([userId], map: "IX_ChatSessions_userId")
+}
+
+model DataSources {
+  id         Int         @id(map: "PK__DataSour__3213E83F1A483818") @default(autoincrement())
+  type       String      @db.NVarChar(50)
+  category   String      @db.NVarChar(100)
+  sourceName String      @db.NVarChar(255)
+  sourceUrl  String?     @db.NVarChar(Max)
+  fileName   String?     @db.NVarChar(255)
+  fileType   String?     @db.NVarChar(50)
+  fileSize   Int?
+  uploadedBy Int?
+  createdAt  DateTime    @default(now(), map: "DF__DataSourc__creat__5535A963")
+  Users      Users?      @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_DataSources_Users")
+  Documents  Documents[]
+
+  @@index([category], map: "IX_DataSources_category")
+  @@index([uploadedBy], map: "IX_DataSources_uploadedBy")
+}
+
+model DocumentChunks {
+  id         Int       @id(map: "PK__Document__3213E83F14AEBCD1") @default(autoincrement())
+  documentId Int
+  content    String    @db.NVarChar(Max)
+  embedding  String?   @db.NVarChar(Max)
+  chunkIndex Int
+  createdAt  DateTime  @default(now(), map: "DF__DocumentC__creat__5EBF139D")
+  Documents  Documents @relation(fields: [documentId], references: [id], onUpdate: NoAction, map: "FK_DocumentChunks_Documents")
+
+  @@index([documentId], map: "IX_DocumentChunks_documentId")
+}
+
+model Documents {
+  id             Int              @id(map: "PK__Document__3213E83FE75C121D") @default(autoincrement())
+  dataSourceId   Int
+  title          String           @db.NVarChar(255)
+  rawText        String           @db.NVarChar(Max)
+  extractedText  String?          @db.NVarChar(Max)
+  status         String           @default("ACTIVE", map: "DF__Documents__statu__59063A47") @db.NVarChar(50)
+  createdAt      DateTime         @default(now(), map: "DF__Documents__creat__59FA5E80")
+  updatedAt      DateTime         @default(now(), map: "DF__Documents__updat__5AEE82B9")
+  DocumentChunks DocumentChunks[]
+  DataSources    DataSources      @relation(fields: [dataSourceId], references: [id], onUpdate: NoAction, map: "FK_Documents_DataSources")
+
+  @@index([dataSourceId], map: "IX_Documents_dataSourceId")
+  @@index([status], map: "IX_Documents_status")
+}
+
+model FileStorage {
+  id         Int      @id(map: "PK__FileStor__3213E83F90516DE2") @default(autoincrement())
+  fileName   String   @db.NVarChar(255)
+  filePath   String   @db.NVarChar(Max)
+  fileType   String   @db.NVarChar(50)
+  fileSize   Int
+  mimeType   String   @db.NVarChar(100)
+  uploadedBy Int?
+  createdAt  DateTime @default(now(), map: "DF__FileStora__creat__6EF57B66")
+  Users      Users?   @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_FileStorage_Users")
+}
+
+model Roles {
+  id        Int      @id(map: "PK__Roles__3213E83F2DEC41F1") @default(autoincrement())
+  name      String   @unique(map: "UQ__Roles__72E12F1BF78ABF50") @db.NVarChar(50)
+  createdAt DateTime @default(now(), map: "DF__Roles__createdAt__4AB81AF0")
+  Users     Users[]
+}
+
+model Users {
+  id           Int            @id(map: "PK__Users__3213E83F3E13B671") @default(autoincrement())
+  name         String         @db.NVarChar(255)
+  email        String         @unique(map: "UQ__Users__AB6E6164CBCD1A89") @db.NVarChar(255)
+  password     String?        @db.NVarChar(255)
+  googleId     String?        @unique(map: "UQ__Users__0DA2E4825BBA9B91") @db.NVarChar(255)
+  picture      String?        @db.NVarChar(Max)
+  roleId       Int            @default(2, map: "DF__Users__roleId__4F7CD00D")
+  createdAt    DateTime       @default(now(), map: "DF__Users__createdAt__5070F446")
+  updatedAt    DateTime       @default(now(), map: "DF__Users__updatedAt__5165187F")
+  ChatSessions ChatSessions[]
+  DataSources  DataSources[]
+  FileStorage  FileStorage[]
+  Roles        Roles          @relation(fields: [roleId], references: [id], onUpdate: NoAction, map: "FK_Users_Roles")
+
+  @@index([email], map: "IX_Users_email")
+  @@index([googleId], map: "IX_Users_googleId")
+  @@index([roleId], map: "IX_Users_roleId")
+}
